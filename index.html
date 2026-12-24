@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="ตรวจหาลิงก์วิดีโอจาก URL แล้วเล่นตัวอย่างบนหน้าเว็บ"
+    />
+    <link rel="icon" href="data:," />
+    <title>Stream Lens — ค้นหาและเล่นวิดีโอจาก URL</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js" defer></script>
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Stream Lens หน้าแรก">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M5 8.5 16 3l11 5.5v15L16 29 5 23.5v-15Z" />
+              <path d="m13 11 8 5-8 5v-10Z" />
+            </svg>
+          </span>
+          <span>STREAM<span class="brand-light">LENS</span></span>
+        </a>
+        <div class="topbar-note"><span class="live-dot"></span> เครื่องมือวิเคราะห์สื่อ</div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <p class="eyebrow"><span>01</span> วิดีโออยู่ที่ไหน?</p>
+          <h1>วางลิงก์ แล้ว<span>เริ่มดู</span></h1>
+          <p class="intro-copy">
+            ใส่ URL ของหน้าเว็บหรือไฟล์วิดีโอ เราจะช่วยค้นหาลิงก์ที่เล่นได้ให้คุณ
+          </p>
+        </section>
+
+        <section class="search-panel" aria-label="ค้นหาวิดีโอจาก URL">
+          <form id="url-form" novalidate>
+            <label for="url-input">ลิงก์ต้นทาง</label>
+            <div class="url-control">
+              <span class="url-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M10 13.8a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.7 1.7" />
+                  <path d="M14 10.2a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.6l1.7-1.7" />
+                </svg>
+              </span>
+              <input
+                id="url-input"
+                name="url"
+                type="url"
+                inputmode="url"
+                placeholder="https://example.com/video-page"
+                autocomplete="url"
+                spellcheck="false"
+                required
+              />
+              <button id="analyze-button" type="submit">
+                <span>ค้นหาวิดีโอ</span>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 10h12m-5-5 5 5-5 5" />
+                </svg>
+              </button>
+            </div>
+          </form>
+          <div class="search-footer">
+            <span class="privacy-note">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 1.7 13 3.5v3.8c0 3.1-2 5.6-5 7-3-1.4-5-3.9-5-7V3.5l5-1.8Z" />
+                <path d="m5.8 7.8 1.4 1.4 3-3" />
+              </svg>
+              ใช้เซิร์ฟเวอร์ช่วยอ่านหน้าเว็บ
+            </span>
+            <span class="supported-types">MP4 <i></i> WEBM <i></i> M3U8</span>
+          </div>
+          <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
+          <button id="retry-playback" class="status-retry" type="button" hidden>ลองเล่นอีกครั้ง</button>
+        </section>
+
+        <section class="workspace" aria-label="เครื่องเล่นและวิดีโอที่พบ">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow"><span>02</span> ห้องเล่นวิดีโอ</p>
+              <h2>ดูตัวอย่าง</h2>
+            </div>
+            <span id="player-state" class="player-state">
+              <span class="state-dot"></span> พร้อมเล่น
+            </span>
+          </div>
+
+          <div class="player-frame">
+            <div class="player-topline">
+              <span class="player-logo"><span class="player-logo-mark">▶</span> STREAMLENS PLAYER</span>
+              <span id="player-format" class="format-chip">รอเลือกวิดีโอ</span>
+            </div>
+            <div class="video-stage">
+              <video id="video-player" controls playsinline preload="metadata">
+                เบราว์เซอร์ของคุณไม่รองรับการเล่นวิดีโอ
+              </video>
+              <div id="player-placeholder" class="player-placeholder">
+                <div class="placeholder-orbit">
+                  <span class="placeholder-play">▶</span>
+                </div>
+                <p class="placeholder-title">วิดีโอของคุณจะปรากฏที่นี่</p>
+                <p class="placeholder-copy">วาง URL ด้านบนเพื่อเริ่มค้นหาวิดีโอ</p>
+              </div>
+            </div>
+            <div class="player-caption">
+              <div>
+                <span class="caption-label">กำลังเล่น</span>
+                <p id="now-playing">ยังไม่ได้เลือกวิดีโอ</p>
+              </div>
+              <span class="player-quality">HTML5 VIDEO</span>
+            </div>
+          </div>
+
+          <div class="results-heading">
+            <div>
+              <p class="eyebrow"><span>03</span> รายการที่ตรวจพบ</p>
+              <h2>วิดีโอทั้งหมด <span id="result-count" class="count-pill">0</span></h2>
+            </div>
+            <span id="source-label" class="source-label">ยังไม่มีแหล่งวิดีโอ</span>
+          </div>
+
+          <div id="video-list" class="video-list" aria-live="polite">
+            <div class="empty-state">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <rect x="5.5" y="9.5" width="37" height="29" rx="5" />
+                  <path d="m20 18 10 6-10 6V18Z" />
+                  <path d="M13 5v5m22-5v5" />
+                </svg>
+              </div>
+              <p>ยังไม่พบวิดีโอ</p>
+              <span>วิดีโอที่ตรวจพบจาก URL จะแสดงในรายการนี้</span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="notice">
+          <span class="notice-icon" aria-hidden="true">i</span>
+          <p>
+            เซิร์ฟเวอร์ช่วยอ่านข้อมูล HTML ของหน้าเว็บ แต่บางเว็บไซต์อาจบล็อกคำขออัตโนมัติ
+            หรือกำหนดให้เข้าสู่ระบบ การเล่นวิดีโอขึ้นอยู่กับสิทธิ์เข้าถึงและการรองรับของเบราว์เซอร์
+          </p>
+        </aside>
+      </main>
+
+      <footer class="footer">
+        <span>STREAMLENS <span class="footer-dot">•</span> ดูวิดีโอจากลิงก์ของคุณ</span>
+        <span>เล่นด้วย HTML5 <span class="footer-dot">/</span> ไม่มีการอัปโหลดไฟล์</span>
+      </footer>
+    </div>
+  </body>
+</html>
