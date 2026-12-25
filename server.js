@@ -198,7 +198,7 @@ function setSecurityHeaders(response) {
   response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   response.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data:; media-src 'self' https: http: blob:; connect-src 'self' https: http:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data:; media-src 'self' https: http: blob:; frame-src https://drive.google.com https://*.googleusercontent.com https://accounts.google.com; connect-src 'self' https: http:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
   );
 }
 

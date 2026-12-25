@@ -7,6 +7,7 @@ const videoList = document.querySelector("#video-list");
 const resultCount = document.querySelector("#result-count");
 const sourceLabel = document.querySelector("#source-label");
 const videoPlayer = document.querySelector("#video-player");
+const drivePlayer = document.querySelector("#drive-player");
 const playerPlaceholder = document.querySelector("#player-placeholder");
 const playerState = document.querySelector("#player-state");
 const playerFormat = document.querySelector("#player-format");
@@ -91,6 +92,19 @@ async function findVideos(rawUrl) {
   sourceLabel.textContent = pageUrl.hostname;
 
   try {
+    const driveVideo = getGoogleDriveVideo(pageUrl);
+    if (driveVideo) {
+      showResults([driveVideo]);
+      report("ตรวจพบลิงก์ Google Drive เลือกเล่นวิดีโอได้เลย (ไฟล์ต้องอนุญาตให้ทุกคนที่มีลิงก์ดูได้)");
+      return;
+    }
+
+    if (isGooglePhotosUrl(pageUrl)) {
+      showResults([]);
+      report("ลิงก์ Google Photos เป็นลิงก์แชร์ ไม่ใช่ URL ไฟล์วิดีโอโดยตรง จึงยังเล่นใน Stream Lens ไม่ได้ หากต้องการเล่นที่นี่ ให้นำวิดีโอไปไว้ใน Google Drive แล้วตั้งค่าเป็น ‘ทุกคนที่มีลิงก์’ หรือใช้การเชื่อมต่อ Google Photos API ซึ่งต้องเข้าสู่ระบบและอนุญาตสิทธิ์", true);
+      return;
+    }
+
     const directVideo = getDirectVideo(pageUrl);
     if (directVideo) {
       showResults([directVideo]);
@@ -227,6 +241,33 @@ function getDirectVideo(url) {
     title: titleFromUrl(url),
     type: extension.toUpperCase(),
   };
+}
+
+function getGoogleDriveVideo(url) {
+  const host = url.hostname.toLowerCase();
+  if (!(host === "drive.google.com" || host === "docs.google.com")) return null;
+
+  let fileId = "";
+  const pathMatch = url.pathname.match(/\/(?:file\/d|uc)\/([^/?]+)/i);
+  if (pathMatch) fileId = pathMatch[1];
+  if (!fileId) fileId = url.searchParams.get("id") || "";
+  if (!/^[a-zA-Z0-9_-]{10,}$/.test(fileId)) return null;
+
+  const resourceKey = url.searchParams.get("resourcekey");
+  const embedUrl = new URL(`https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`);
+  if (resourceKey) embedUrl.searchParams.set("resourcekey", resourceKey);
+  return {
+    url: url.href,
+    embedUrl: embedUrl.href,
+    title: "วิดีโอจาก Google Drive",
+    type: "GOOGLE DRIVE",
+    provider: "google-drive",
+  };
+}
+
+function isGooglePhotosUrl(url) {
+  const host = url.hostname.toLowerCase();
+  return host === "photos.google.com" || host === "photos.app.goo.gl" || host.endsWith(".photos.google.com");
 }
 
 function extractVideos(document, pageUrl) {
@@ -377,7 +418,8 @@ function showResults(videos) {
     downloadLink.download = downloadFilename(video);
     downloadLink.rel = "noopener noreferrer";
     downloadLink.innerHTML = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v7m0 0 2.8-2.8M8 9.5 5.2 6.7M3 10.5v2a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-2" /></svg> ดาวน์โหลด';
-    actions.append(playButton, downloadLink);
+    if (video.provider !== "google-drive") actions.append(downloadLink);
+    actions.prepend(playButton);
     card.append(info, actions);
     videoList.append(card);
   });
@@ -399,7 +441,12 @@ function playVideo(video, index) {
   playbackFailureHandled = false;
   currentVideo = video;
   currentVideoIndex = index;
+  videoPlayer.pause();
   videoPlayer.removeAttribute("src");
+  videoPlayer.load();
+  drivePlayer.hidden = true;
+  drivePlayer.removeAttribute("src");
+  videoPlayer.hidden = false;
   videoPlayer.classList.add("active");
   playerPlaceholder.hidden = true;
   playerFormat.textContent = `${video.type} · ${new URL(video.url).hostname}`;
@@ -423,6 +470,16 @@ function playVideo(video, index) {
       handlePlaybackError();
     });
   };
+
+  if (video.provider === "google-drive") {
+    videoPlayer.hidden = true;
+    videoPlayer.classList.remove("active");
+    drivePlayer.src = video.embedUrl;
+    drivePlayer.hidden = false;
+    setPlayerState("เปิด Google Drive Player");
+    showStatus("กำลังเปิดตัวเล่นของ Google Drive หากไม่แสดงวิดีโอ ให้ตรวจสิทธิ์แชร์ไฟล์ว่าเป็น ‘ทุกคนที่มีลิงก์’ และบัญชี/เบราว์เซอร์สามารถเข้าถึงได้");
+    return;
+  }
 
   const isHls = video.type.toLowerCase() === "m3u8";
   if (isHls && window.Hls && window.Hls.isSupported()) {
